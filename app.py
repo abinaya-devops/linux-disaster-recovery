@@ -321,12 +321,18 @@ def home():
 
         graph_labels.append(backup["time"])
 
+        graph_labels.reverse()
+        graph_sizes.reverse()
+
         size = backup["size"].replace("K", "").replace("KB", "").strip()
 
         try:
             graph_sizes.append(float(size))
         except:
             graph_sizes.append(0)
+  
+            graph_labels.reverse()
+            graph_sizes.reverse()
 
     return render_template(
 
