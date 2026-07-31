@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Linux Disaster Recovery</title>
+
+<link rel="stylesheet"
+href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body>
+
+<header>
+
+<h1>LINUX DISASTER RECOVERY</h1>
+
+<p>Backup • Restore • Verification</p>
+
+</header>
+
+<section class="cards">
+
+    <div class="card">
+        <h3>Last Backup</h3>
+        <p id="last-backup">{{ last_backup }}</p>
+    </div>
+
+    <div class="card">
+        <h3>Backup Size</h3>
+        <p id="backup-size">{{ backup_size }}</p>
+    </div>
+
+    <div class="card">
+        <h3>Last Restore</h3>
+        <p id="last-restore">{{ last_restore }}</p>
+    </div>
+
+    <div class="card">
+        <h3>Verification</h3>
+        <p id="verification">{{ verification }}</p>
+    </div>
+
+</section>
+
+<section class="history-section">
+
+    <h2>Recent Backup Activity</h2>
+
+    <table>
+
+        <thead>
+
+            <tr>
+
+                <th>Backup Time</th>
+
+                <th>Backup Size</th>
+
+                <th>Verification</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody id="backup-history-body">
+
+        {% for backup in backup_history %}
+
+        <tr>
+
+        <td>{{ backup.time }}</td>
+
+        <td>{{ backup.size }}</td>
+
+        <td>{{ backup.verification }}</td>
+
+        </tr>
+
+        {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</section>
+
+<section class="history-section">
+
+    <h2>Recent Restore Activity</h2>
+
+    <table>
+
+        <thead>
+
+            <tr>
+
+                <th>Restore Time</th>
+                <th>Backup File</th>
+                <th>Status</th>
+                <th>Verification</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for restore in restore_history %}
+
+            <tr>
+
+                <td>{{ restore.time }}</td>
+                <td>{{ restore.backup }}</td>
+                <td>{{ restore.status }}</td>
+                <td>{{ restore.verification }}</td>
+
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</section>
+
+<section class="system-section">
+
+    <h2>System Information</h2>
+
+    <div class="system-grid">
+
+        <div class="system-card">
+            <h3>Hostname</h3>
+            <p>{{ system_info.hostname }}</p>
+        </div>
+
+        <div class="system-card">
+            <h3>Operating System</h3>
+            <p>{{ system_info.os }}</p>
+        </div>
+
+        <div class="system-card">
+            <h3>Current User</h3>
+            <p>{{ system_info.user }}</p>
+        </div>
+
+        <div class="system-card">
+            <h3>Disk Usage</h3>
+            <p>{{ system_info.disk_usage }}</p>
+        </div>
+
+        <div class="system-card">
+            <h3>Free Space</h3>
+            <p>{{ system_info.free_space }}</p>
+        </div>
+
+    </div>
+
+</section>
+
+<section class="stats-section">
+
+    <h2>Backup Statistics</h2>
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <h3>Total Backups</h3>
+            <p id="total-backups">{{ total_backups }}</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Total Restores</h3>
+            <p id="total-restores">{{ total_restores }}</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Success Rate</h3>
+            <p id="success-rate">{{ success_rate }}%</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Storage Used</h3>
+            <p id="total-size">{{ total_size }} MB</p>
+        </div>
+
+    </div>
+
+</section>
+
+<div class="backup-stepper">
+
+    <div class="step" id="step-start">
+        🟡
+        <span>Started</span>
+    </div>
+
+    <div class="line"></div>
+
+    <div class="step" id="step-compress">
+        🟠
+        <span>Compressing</span>
+    </div>
+
+    <div class="line"></div>
+
+    <div class="step" id="step-verify">
+        🔵
+        <span>Verifying</span>
+    </div>
+
+    <div class="line"></div>
+
+    <div class="step" id="step-complete">
+        🟢
+        <span>Completed</span>
+    </div>
+
+</div>
+
+<section class="events-section">
+
+    <h2>Recent Events</h2>
+
+    <div class="events-container">
+
+        {% for event in recent_events %}
+
+        <div class="event-card">
+
+            <div class="event-icon">
+                🟢
+            </div>
+
+            <div class="event-content">
+
+                <h3>{{ event.type }} Completed</h3>
+
+                <p>{{ event.time }}</p>
+
+                <span>{{ event.status }}</span>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+<section class="chart-section">
+
+    <h2>Backup Size Trend</h2>
+
+    <div class="chart-card">
+
+        <canvas id="backupChart"></canvas>
+
+    </div>
+
+</section>
+
+<script>
+const graphLabels = {{ graph_labels | tojson }};
+const graphSizes = {{ graph_sizes | tojson }};
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='chart.js') }}"></script>
+
+<script>
+async function refreshDashboard() {
+
+    const response = await fetch("/api/dashboard");
+
+    const data = await response.json();
+
+    const steps = document.querySelectorAll(".step");
+
+    steps.forEach(step => step.classList.remove("active"));
+
+    console.log(data.backup_status);
+
+    switch (data.backup_status) {
+
+        case "STARTED":
+            document.getElementById("step-start").classList.add("active");
+            break;
+
+        case "COMPRESSING":
+            document.getElementById("step-compress").classList.add("active");
+            break;
+
+        case "VERIFYING":
+            document.getElementById("step-verify").classList.add("active");
+            break;
+
+        case "COMPLETED":
+            document.getElementById("step-complete").classList.add("active");
+            break;
+}
+
+    console.log(data);
+
+    document.getElementById("last-backup").textContent = data.last_backup;
+
+    document.getElementById("backup-size").textContent = data.backup_size;
+
+    document.getElementById("last-restore").textContent = data.last_restore;
+
+    document.getElementById("verification").textContent = data.verification;
+
+    document.getElementById("total-backups").textContent = data.total_backups;
+
+    document.getElementById("total-restores").textContent = data.total_restores;
+
+    document.getElementById("success-rate").textContent = data.success_rate + "%";
+
+    document.getElementById("total-size").textContent = data.total_size + " MB";
+
+    const tableBody = document.getElementById("backup-history-body");
+
+    tableBody.innerHTML = "";
+
+    data.backup_history.forEach((backup) => {
+
+        tableBody.innerHTML += `
+            <tr>
+                <td>${backup.time}</td>
+                <td>${backup.size}</td>
+                <td>${backup.verification}</td>
+            </tr>
+        `;
+
+    });
+
+    updateBackupChart(data.graph_labels, data.graph_sizes);
+}
+
+// Every 5 seconds refresh data
+setInterval(refreshDashboard, 5000);
+</script>
+
+</body>
+
+</html>
