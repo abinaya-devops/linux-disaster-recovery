@@ -1,6 +1,13 @@
+# Python
 venv/
 __pycache__/
 *.pyc
-incident.log
-backup_history.log
-restore_history.log
+
+# Backup files
+backups/
+
+# Logs
+*.log
+
+# Environment
+.env
